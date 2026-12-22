@@ -29,5 +29,5 @@ Status values: `planned` → `in progress` → `done` (tests green) → `cut`.
 dotnet test Keyloop.Scheduler.sln --filter "Category!=Docker"   # no Docker: Domain + in-memory + unit tests
 dotnet test Keyloop.Scheduler.sln --filter "Category=Docker"    # real PostgreSQL via Testcontainers (Docker Desktop running); starts its own container
 ```
-CI (`.github/workflows/ci.yml`) runs both groups on every push and pull request (rehearsed locally; not yet run on GitHub).
+CI (`.github/workflows/ci.yml`) runs both groups on every push and pull request (first run on GitHub passed on 2026-12-22).
 Tests that need a database carry `Category=Docker`. To reuse a PostgreSQL you already run (faster, no container start; the user must be a superuser because each test creates its own database): `docker compose up -d --wait`, then set `KEYLOOP_TEST_POSTGRES="Host=127.0.0.1;Port=5432;Database=postgres;Username=keyloop;Password=keyloop_dev_only"` before `dotnet test`. Port 5432 taken? `KEYLOOP_PG_PORT=5433 docker compose up -d --wait` and use that port in the connection string. `docker compose down -v` throws the data away.

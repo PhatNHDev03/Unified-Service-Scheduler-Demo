@@ -114,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-test-run.ps1 -NoWait -I
 
 Without `-NoWait` the script leaves the API running until you press Enter. It stops early if port 5251 is already in use, so it never reports another API as its own.
 
-**CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) restores, builds with warnings as errors and runs both test groups on every push and pull request. It was rehearsed in a Linux .NET SDK container; it has not run on GitHub yet.
+**CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) restores, builds with warnings as errors and runs both test groups on every push and pull request. It first ran on GitHub on 2026-12-22 and [passed](https://github.com/PhatNHDev03/Unified-Service-Scheduler-Demo/actions/runs/51094795974).
 
 ## Walkthrough (cURL)
 

@@ -60,4 +60,4 @@ Something I had wrong myself: I first thought the client-generated idempotency k
 
 Build with warnings as errors; Domain and Application without package references; one spec and tests per feature; short ADRs for the decisions that matter; a CI workflow that runs both test groups.
 
-Open or unverified: the CI workflow has not run on GitHub; OTLP export was never pointed at a collector; no load test and no data set above 20,000 appointments; the last rounds of fixes were not audited again. Items still open in the findings file are marked there.
+Open or unverified: OTLP export was never pointed at a collector; no load test and no data set above 20,000 appointments; the last rounds of fixes were not audited again. Items still open in the findings file are marked there.

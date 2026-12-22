@@ -158,7 +158,7 @@ Two completely fresh read-only agents with only the HLD (+ specs 002/004/005 for
 ### H-*: HLD vs code and deliverables
 | Id | Severity | Finding | Status |
 |---|---|---|---|
-| H-1 | High | NOT MET: no CI. HLD §8/§10/§11 say GitHub Actions runs on every push; `.github/workflows/` only has `.gitkeep`; no §12 row records it | partial (D8): `.github/workflows/ci.yml` (restore, build -warnaserror, tests without Docker, Docker tests); rehearsed in an Ubuntu `sdk:10.0` container on an LF copy of the sources: build 0/0, 99 + 620 + 90 green. Remaining: **not run on GitHub yet** (not pushed) |
+| H-1 | High | NOT MET: no CI. HLD §8/§10/§11 say GitHub Actions runs on every push; `.github/workflows/` only has `.gitkeep`; no §12 row records it | done (D8: `.github/workflows/ci.yml` (restore, build -warnaserror, tests without Docker, Docker tests); rehearsed in an Ubuntu `sdk:10.0` container on an LF copy of the sources: build 0/0, 99 + 620 + 90 green; first run on GitHub passed, 2026-12-22) |
 | H-2 | High | NOT MET: no Dockerfile; compose only has PostgreSQL, HLD §8 promises "one command runs API + PostgreSQL" | done (D8): multi-stage non-root `Dockerfile`; `.dockerignore`; compose service `api` behind profile `app` (plain `up -d` still runs only PostgreSQL), bound to 127.0.0.1, Development environment so the seed exists. Run for real: build, ready, book, every request in the `.http` file, the walkthrough, then removed |
 | H-3 | High | The root README is nearly empty (one title line); the brief requires build/run/test | done (D8): `README.md` (English: build, run, test, cURL walkthrough bash + PowerShell, observability, known limitations); every command run except the macOS `date` variant |
 | H-4 | High | No AI Collaboration Narrative: no `docs/ai-notes.md`, no README section; `.claude/vibe-coding.log` is ignored by `.gitignore` (`*.log`), so the raw log is not submitted | partial: `docs/ai-notes.md` and the README section exist; the working log stays out of the repository (maintainer decision, V-B3). The personal reflection is still for the maintainer to write |
@@ -206,7 +206,7 @@ Three read-only agents, nothing run. V3: of the 18 "delegated D1" rows → 16 fi
 | V-B3 | High | `.gitignore` excludes `.claude/vibe-coding.log` while README/ai-notes cite it as evidence | maintainer decision: the working log (raw or translated) is not submitted; the README no longer links to it and `docs/ai-notes.md` says it is private and shown on request |
 | V-B4 | High | The HLD §14 table of corrections was written by another AI tool; the log does not show the candidate did it | open (needs maintainer) |
 | V-B5 | High | Work done by agents is described as done by a person ("by hand", "I/my" in the AI notes sections of specs) | done (D9: README, HLD, ai-notes, ADR 0003 and the specs now say the agent ran the measurements and made the mistakes) |
-| V-C1 | Medium | `HLD.md:536` says "nothing has been pushed", which is false | done (D9: the clause removed; CI has still not run on GitHub) |
+| V-C1 | Medium | `HLD.md:536` says "nothing has been pushed", which is false | done (D9: the clause removed; CI ran on GitHub later and passed) |
 | V-C2 | Medium | Git history: one commit of 142 files on master, against the small-commit/PR rule | open (needs maintainer) |
 | V-C3 | Medium | `.claude/rules/architecture.md` and `CLAUDE.md` drift from the code/HLD | done (maintainer approved the proposed wording; rules and project guide updated) |
 | V-C4 | Medium | Video-preparation sentences inside submitted documents (ADR 0001, HLD:527, CLAUDE.md, git-and-ai.md) | partial: ADR 0001, the specs and the two video sentences in `.claude/` reworded. Still: `.claude/rules/git-and-ai.md` refers to the assessment and to presenting the AI workflow (not in the approved change list) |
@@ -247,11 +247,11 @@ Counted over the "Status" column of every table above (rows with a prefixed id, 
 
 | Status | Rows |
 |---|---|
-| done (fixed or documented, with a test or document as proof) | 129 |
+| done (fixed or documented, with a test or document as proof) | 130 |
 | delegated D1/D2/D3 (handed to an agent, awaiting confirmation) | 0 |
 | noted (accepted, written in the documents; includes P-12) | 7 |
 | maintainer decision (001-2: keep load first; V-B3: working log not submitted) | 2 |
-| partial (the remainder is in the row): C-11, H-1, H-4, P-10, P-11, V-C4, V-D4 | 7 |
+| partial (the remainder is in the row): C-11, H-4, P-10, P-11, V-C4, V-D4 | 6 |
 | open: V-A1, V-B4, V-C2 | 3 |
 | **Total** | **148** |
 
@@ -264,3 +264,5 @@ After D9, by script: 126 + 0 + 7 + 1 + 7 + 7 = 148 (D9 closed 20 rows: R-1..R-7,
 After the maintainer decided not to submit the working log (V-B3): 126 + 0 + 7 + 2 + 7 + 6 = 148.
 
 After the clean branch and the approved rule edits: 129 + 0 + 7 + 2 + 7 + 3 = 148.
+
+After the first CI run on GitHub (H-1): 130 + 0 + 7 + 2 + 6 + 3 = 148.
