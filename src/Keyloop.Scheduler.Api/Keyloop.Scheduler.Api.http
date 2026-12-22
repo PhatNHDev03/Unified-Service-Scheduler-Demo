@@ -1,0 +1,157 @@
+@Keyloop.Scheduler.Api_HostAddress = http://localhost:5251
+# Requests against the seed data (spec 008). This address is "dotnet run"; for the Docker stack use http://127.0.0.1:8080.
+# The two dates must be in the future (booking refuses the past): change them here when they are no longer.
+# The responses in the comments assume a fresh database ("docker compose down -v", or the in-memory profile).
+@day = 2027-06-15
+@nextDay = 2027-06-16
+
+### List all dealerships (default limit 20)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/dealerships
+Accept: application/json
+
+### First page of one dealership (hasMore: true, nextCursor: EREREREREREREREREREREQ)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/dealerships?limit=1
+Accept: application/json
+
+### Second page using the cursor returned above
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/dealerships?limit=1&cursor=EREREREREREREREREREREQ
+Accept: application/json
+
+### Active dealerships only
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/dealerships?isActive=true
+Accept: application/json
+
+### Service types (ids, durations)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/service-types
+Accept: application/json
+
+### Vehicles of a customer
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/customers/22222222-2222-2222-2222-222222222222/vehicles
+Accept: application/json
+
+### Availability: Saigon, Oil Change (30 min), dealership-local date (35 slots on an empty day)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/availability?dealershipId=11111111-1111-1111-1111-111111111111&serviceTypeId=44444444-4444-4444-4444-444444444444&date={{day}}
+Accept: application/json
+
+### Availability: London, Brake Service (90 min), summer time (08:30 BST = 07:30Z)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/availability?dealershipId=11111111-1111-1111-1111-111111111112&serviceTypeId=44444444-4444-4444-4444-444444444445&date=2027-07-12
+Accept: application/json
+
+### Availability: unknown dealership -> 404
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/availability?dealershipId=99999999-9999-9999-9999-999999999999&serviceTypeId=44444444-4444-4444-4444-444444444444&date={{day}}
+Accept: application/json
+
+### Availability: bad date format -> 400
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/availability?dealershipId=11111111-1111-1111-1111-111111111111&serviceTypeId=44444444-4444-4444-4444-444444444444&date=12-01-2027
+Accept: application/json
+
+### Book an appointment (Saigon, Oil Change, 09:00 local = 02:00Z); the server picks technician and bay
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333333",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444444",
+  "startUtc": "{{day}}T02:00:00Z"
+}
+
+### Same vehicle again at an overlapping time -> 409 vehicle_already_booked
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333333",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444444",
+  "startUtc": "{{day}}T02:15:00Z"
+}
+
+### Brake Service: Saigon has one brake technician and one lift bay -> 201
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333334",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444445",
+  "startUtc": "{{day}}T06:00:00Z"
+}
+
+### Another customer, same time -> 409 no_resources_available with suggestedSlots (no double booking)
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222223",
+  "vehicleId": "33333333-3333-3333-3333-333333333335",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444445",
+  "startUtc": "{{day}}T06:00:00Z"
+}
+
+### Off the 15-minute grid -> 400 start_off_grid
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333334",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444444",
+  "startUtc": "{{day}}T02:10:00Z"
+}
+
+### Vehicle of another customer -> 400 vehicle_not_owned
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333335",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444444",
+  "startUtc": "{{day}}T03:00:00Z"
+}
+
+### Read an appointment back (paste the id from the 201 response)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### Cancel an appointment (paste the id from the 201 response) -> 204; again -> 204; unknown id -> 404; already started -> 409
+DELETE {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments/00000000-0000-0000-0000-000000000000
+
+### Idempotent booking: send the same request twice with the same key -> both 201, same appointment id
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+Idempotency-Key: demo-key-1
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333334",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444444",
+  "startUtc": "{{nextDay}}T02:00:00Z"
+}
+
+### Same key, different body -> 422 idempotency_key_reused
+POST {{Keyloop.Scheduler.Api_HostAddress}}/v1/appointments
+Content-Type: application/json
+Idempotency-Key: demo-key-1
+
+{
+  "dealershipId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "vehicleId": "33333333-3333-3333-3333-333333333334",
+  "serviceTypeId": "44444444-4444-4444-4444-444444444444",
+  "startUtc": "{{nextDay}}T03:00:00Z"
+}
+
+### Liveness: the process is up (never checks dependencies)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/health/live
+
+### Readiness: 200 when dependencies work, 503 when not (PostgreSQL mode checks the database)
+GET {{Keyloop.Scheduler.Api_HostAddress}}/health/ready
