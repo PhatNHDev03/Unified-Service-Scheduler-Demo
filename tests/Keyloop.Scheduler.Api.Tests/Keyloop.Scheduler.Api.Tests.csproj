@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.11" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Api\Keyloop.Scheduler.Api.csproj" />
+    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Infrastructure\Keyloop.Scheduler.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Application\Keyloop.Scheduler.Application.csproj" />
+    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
