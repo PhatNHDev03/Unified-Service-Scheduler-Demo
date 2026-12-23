@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore Keyloop.Scheduler.sln
+
+      - name: Build (warnings are errors)
+        run: dotnet build Keyloop.Scheduler.sln --no-restore -warnaserror
+
+      - name: Test without Docker (Domain, use cases, API on the in-memory store)
+        run: dotnet test Keyloop.Scheduler.sln --no-build --filter "Category!=Docker"
+
+      # Testcontainers starts PostgreSQL itself; the ubuntu runners come with Docker.
+      - name: Test against a real PostgreSQL
+        run: dotnet test Keyloop.Scheduler.sln --no-build --filter "Category=Docker"

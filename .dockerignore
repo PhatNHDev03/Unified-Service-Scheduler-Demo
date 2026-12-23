@@ -1,0 +1,5 @@
+# Only the application's sources reach the Docker build: no .git, .claude, docs, tests or local build output.
+*
+!src
+src/**/bin
+src/**/obj
