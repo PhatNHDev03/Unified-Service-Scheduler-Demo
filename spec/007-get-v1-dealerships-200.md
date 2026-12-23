@@ -183,18 +183,18 @@ flowchart LR
     Handler -.->|"Projects to DealershipDto<br/>(hides CreatedBy/UpdatedBy)"| Entity["Dealership : AuditableEntity&lt;Guid&gt;<br/>(Keyloop.Scheduler.Domain)"]
 ```
 
-### 3.1. Domain Layer (`src/Keyloop.Scheduler.Domain` — 0 NuGet Dependencies)
+### 3.1. Domain Layer (`src/backend/Keyloop.Scheduler.Domain` — 0 NuGet Dependencies)
 
-1. **`src/Keyloop.Scheduler.Domain/Common/Entity.cs`** (namespace `Keyloop.Scheduler.Domain.Common`):
+1. **`src/backend/Keyloop.Scheduler.Domain/Common/Entity.cs`** (namespace `Keyloop.Scheduler.Domain.Common`):
    - Define `public abstract class Entity<TId> where TId : notnull` holding `public TId Id { get; protected init; }`.
-2. **`src/Keyloop.Scheduler.Domain/Common/AuditableEntity.cs`** (namespace `Keyloop.Scheduler.Domain.Common`):
+2. **`src/backend/Keyloop.Scheduler.Domain/Common/AuditableEntity.cs`** (namespace `Keyloop.Scheduler.Domain.Common`):
    - Define `public abstract class AuditableEntity<TId> : Entity<TId> where TId : notnull`:
      - `public DateTimeOffset CreatedAtUtc { get; protected set; }`
      - `public DateTimeOffset UpdatedAtUtc { get; protected set; }`
      - `public string? CreatedBy { get; protected set; }`
      - `public string? UpdatedBy { get; protected set; }`
    - Normalize `CreatedAtUtc` and `UpdatedAtUtc` to UTC (`.ToUniversalTime()`), enforce `UpdatedAtUtc >= CreatedAtUtc`, and trim non-null `CreatedBy`/`UpdatedBy` strings (ready for future `ICurrentUserContext` write-auditing without leaking onto public DTOs).
-3. **`src/Keyloop.Scheduler.Domain/Common/RfcUuidComparer.cs`** (namespace `Keyloop.Scheduler.Domain.Common`):
+3. **`src/backend/Keyloop.Scheduler.Domain/Common/RfcUuidComparer.cs`** (namespace `Keyloop.Scheduler.Domain.Common`):
    - Implement zero-heap-allocation 16-byte unsigned RFC Big-Endian UUID comparison matching PostgreSQL `uuid` B-tree ordering:
      ```csharp
      namespace Keyloop.Scheduler.Domain.Common;
@@ -213,7 +213,7 @@ flowchart LR
          }
      }
      ```
-4. **`src/Keyloop.Scheduler.Domain/Entities/Dealership.cs`** (namespace `Keyloop.Scheduler.Domain.Entities`):
+4. **`src/backend/Keyloop.Scheduler.Domain/Entities/Dealership.cs`** (namespace `Keyloop.Scheduler.Domain.Entities`):
    - Define `public sealed class Dealership : AuditableEntity<Guid>` with read-only properties:
      - `public string Name { get; }`
      - `public string Address { get; }`
@@ -253,14 +253,14 @@ flowchart LR
              updatedBy: createdBy);
      }
      ```
-5. **`src/Keyloop.Scheduler.Domain/Errors/DomainError.cs` & `src/Keyloop.Scheduler.Domain/Errors/Result.cs`** (namespace `Keyloop.Scheduler.Domain.Errors`):
+5. **`src/backend/Keyloop.Scheduler.Domain/Errors/DomainError.cs` & `src/backend/Keyloop.Scheduler.Domain/Errors/Result.cs`** (namespace `Keyloop.Scheduler.Domain.Errors`):
    - Define `Result<T>` (`IsSuccess`, `Error`, `Result.Success<T>(T value)`) with a non-nullable getter `public T Value => IsSuccess ? _value! : throw new InvalidOperationException("Cannot access Value of a failed Result.");` (`private readonly T? _value;`) and minimal `DomainError` so `result.Value.Items` compiles with **0 `CS8602` nullable warnings** under `<Nullable>enable</Nullable>`. *(Only `Result.Success(...)` is used in this `200 OK` plan).*
 
-### 3.2. Application Layer — Query, Cursor & Handler (`src/Keyloop.Scheduler.Application` — 0 NuGet Dependencies)
+### 3.2. Application Layer — Query, Cursor & Handler (`src/backend/Keyloop.Scheduler.Application` — 0 NuGet Dependencies)
 
-1. **`src/Keyloop.Scheduler.Application/Abstractions/Messaging/IQueryHandler.cs`** (namespace `Keyloop.Scheduler.Application.Abstractions.Messaging`):
+1. **`src/backend/Keyloop.Scheduler.Application/Abstractions/Messaging/IQueryHandler.cs`** (namespace `Keyloop.Scheduler.Application.Abstractions.Messaging`):
    - Pure C# CQS query contract `IQueryHandler<in TQuery, TResponse>` exposing `Task<Result<TResponse>> HandleAsync(TQuery query, CancellationToken ct = default);` (0 external NuGet dependencies; ready for Decorator Pattern caching).
-2. **`src/Keyloop.Scheduler.Application/Abstractions/Repositories/IReadRepository.cs` & `IDealershipRepository.cs`** (namespace `Keyloop.Scheduler.Application.Abstractions.Repositories`):
+2. **`src/backend/Keyloop.Scheduler.Application/Abstractions/Repositories/IReadRepository.cs` & `IDealershipRepository.cs`** (namespace `Keyloop.Scheduler.Application.Abstractions.Repositories`):
    - `IReadRepository<TEntity, in TId> where TEntity : class`: exposes `GetByIdAsync` and `ListAllAsync`, **never leaking `IQueryable<T>`**.
    - `IDealershipRepository : IReadRepository<Dealership, Guid>`: adds Keyset/Seek pagination query capability cleanly:
      ```csharp
@@ -277,12 +277,12 @@ flowchart LR
              CancellationToken ct = default);
      }
      ```
-3. **`src/Keyloop.Scheduler.Application/Common/Pagination/CursorPagedResult.cs` & `DealershipCursor.cs`** (namespace `Keyloop.Scheduler.Application.Common.Pagination`):
+3. **`src/backend/Keyloop.Scheduler.Application/Common/Pagination/CursorPagedResult.cs` & `DealershipCursor.cs`** (namespace `Keyloop.Scheduler.Application.Common.Pagination`):
    - `public sealed record CursorPagedResult<T>(IReadOnlyList<T> Items, string? NextCursor, bool HasMore);`
    - `public static class DealershipCursor` using built-in `.NET 10` `System.Buffers.Text.Base64Url`:
      - `Encode(Guid id)`: writes 16 big-endian bytes (`id.TryWriteBytes(bytes, bigEndian: true, out _)`) and calls `Base64Url.EncodeToString(bytes)` producing a 22-char URL-safe paddingless token.
      - `TryDecode(string? cursor, out Guid afterId)`: decodes exact 16 bytes via `Base64Url.TryDecodeFromChars` and reconstructs `new Guid(bytes, bigEndian: true)`.
-4. **`src/Keyloop.Scheduler.Application/Lookups/ListDealershipsQuery.cs`** (namespace `Keyloop.Scheduler.Application.Lookups`):
+4. **`src/backend/Keyloop.Scheduler.Application/Lookups/ListDealershipsQuery.cs`** (namespace `Keyloop.Scheduler.Application.Lookups`):
    - Define Query and Application DTO (omitting `CreatedBy`/`UpdatedBy`):
      ```csharp
      namespace Keyloop.Scheduler.Application.Lookups;
@@ -307,7 +307,7 @@ flowchart LR
          DateTimeOffset CreatedAtUtc,
          DateTimeOffset UpdatedAtUtc);
      ```
-5. **`src/Keyloop.Scheduler.Application/Lookups/ListDealershipsQueryHandler.cs`** (namespace `Keyloop.Scheduler.Application.Lookups`):
+5. **`src/backend/Keyloop.Scheduler.Application/Lookups/ListDealershipsQueryHandler.cs`** (namespace `Keyloop.Scheduler.Application.Lookups`):
    - Implement `public sealed class ListDealershipsQueryHandler : IQueryHandler<ListDealershipsQuery, CursorPagedResult<DealershipDto>>`:
      - Constructor **injects only** `IDealershipRepository` (never touches `IUnitOfWork`).
      - Over the valid `200 OK` input domain:
@@ -319,19 +319,19 @@ flowchart LR
        6. `string? nextCursor = hasMore ? DealershipCursor.Encode(pageEntities[^1].Id) : null;`
        7. Project each `Dealership` to `DealershipDto` (only the 9 public properties) and return `Result.Success(new CursorPagedResult<DealershipDto>(items, nextCursor, hasMore))`.
 
-### 3.3. Infrastructure Layer — Mock Store & Keyset Read Repository (`src/Keyloop.Scheduler.Infrastructure`)
+### 3.3. Infrastructure Layer — Mock Store & Keyset Read Repository (`src/backend/Keyloop.Scheduler.Infrastructure`)
 
-1. **`src/Keyloop.Scheduler.Infrastructure/Keyloop.Scheduler.Infrastructure.csproj`**:
+1. **`src/backend/Keyloop.Scheduler.Infrastructure/Keyloop.Scheduler.Infrastructure.csproj`**:
    - Currently has `0` `PackageReference`s. Add `<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11" />` (aligned with `Keyloop.Scheduler.Api.csproj`) so `IServiceCollection`, `TryAddSingleton`, `AddScoped`, and `GetRequiredService` compile cleanly while `Domain` and `Application` maintain **0 NuGet dependencies**.
-2. **`src/Keyloop.Scheduler.Infrastructure/Mock/MockSeedData.cs`** (namespace `Keyloop.Scheduler.Infrastructure.Mock`):
+2. **`src/backend/Keyloop.Scheduler.Infrastructure/Mock/MockSeedData.cs`** (namespace `Keyloop.Scheduler.Infrastructure.Mock`):
    - Fixed seed timestamp: `public static readonly DateTimeOffset SeedTimestampUtc = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);`
    - `CreateDealerships()` seeds 2 deterministic dealerships including physical address and internal audit fields (`createdBy: "system-seed"`, `updatedBy: "system-seed"`):
      - `11111111-1111-1111-1111-111111111111`: `"Saigon Central Motors"`, `"123 Le Loi, District 1, Ho Chi Minh City, Vietnam"`, `"Asia/Ho_Chi_Minh"`, `08:00`–`17:00`, `isActive: true`, `SeedTimestampUtc`.
      - `11111111-1111-1111-1111-111111111112`: `"London West Auto"`, `"45 Chiswick High Road, London W4 2EF, United Kingdom"`, `"Europe/London"`, `08:30`–`17:30`, `isActive: true`, `SeedTimestampUtc`.
-3. **`src/Keyloop.Scheduler.Infrastructure/Mock/InMemorySchedulerStore.cs`** (namespace `Keyloop.Scheduler.Infrastructure.Mock`):
+3. **`src/backend/Keyloop.Scheduler.Infrastructure/Mock/InMemorySchedulerStore.cs`** (namespace `Keyloop.Scheduler.Infrastructure.Mock`):
    - Thread-safe `Singleton` RAM store guarded by `System.Threading.Lock`.
    - Provides `InMemorySchedulerStore(bool includeSampleAppointments = true)` loading `MockSeedData.CreateDealerships()`, and `InMemorySchedulerStore(IEnumerable<Dealership> dealerships)` for custom test fixtures (empty store `[]`, mixed `isActive: true/false`, or `UUIDv7` ordering tests).
-4. **`src/Keyloop.Scheduler.Infrastructure/Mock/InMemoryRepositoryBase.cs` & `InMemoryDealershipRepository.cs`** (namespace `Keyloop.Scheduler.Infrastructure.Mock`):
+4. **`src/backend/Keyloop.Scheduler.Infrastructure/Mock/InMemoryRepositoryBase.cs` & `InMemoryDealershipRepository.cs`** (namespace `Keyloop.Scheduler.Infrastructure.Mock`):
    - `InMemoryRepositoryBase<TEntity, TId>`: implements `IReadRepository<TEntity, TId>` (`GetByIdAsync`, `ListAllAsync`) over thread-safe snapshots from `InMemorySchedulerStore`.
    - `InMemoryDealershipRepository : InMemoryRepositoryBase<Dealership, Guid>, IDealershipRepository`: implements `ListPageAsync(int take, Guid? afterId, bool? isActive, CancellationToken ct = default)`:
      - Captures snapshot under store `Lock`.
@@ -339,12 +339,12 @@ flowchart LR
      - Applies Keyset seek `RfcUuidComparer.Instance.Compare(d.Id, afterId.Value) > 0` when `afterId.HasValue`.
      - Orders ascending via `.OrderBy(d => d.Id, RfcUuidComparer.Instance)` and slices `.Take(take).ToList()`.
      - *(Maps 1-to-1 to Phase 2 PostgreSQL SQL: `WHERE (@isActive IS NULL OR is_active = @isActive) AND (@afterId IS NULL OR id > @afterId) ORDER BY id ASC LIMIT @take`).*
-5. **`src/Keyloop.Scheduler.Infrastructure/DependencyInjection.cs`** (namespace `Keyloop.Scheduler.Infrastructure`):
+5. **`src/backend/Keyloop.Scheduler.Infrastructure/DependencyInjection.cs`** (namespace `Keyloop.Scheduler.Infrastructure`):
    - Implement `AddInfrastructure(this IServiceCollection services)` registering `TryAddSingleton<InMemorySchedulerStore>(_ => new InMemorySchedulerStore(includeSampleAppointments: true))`, `AddScoped<IDealershipRepository, InMemoryDealershipRepository>()`, and `AddScoped<IReadRepository<Dealership, Guid>>(sp => sp.GetRequiredService<IDealershipRepository>())`.
 
-### 3.4. Api Layer — Envelope DTO / Serializer & Route / Controller (`src/Keyloop.Scheduler.Api`)
+### 3.4. Api Layer — Envelope DTO / Serializer & Route / Controller (`src/backend/Keyloop.Scheduler.Api`)
 
-1. **`src/Keyloop.Scheduler.Api/Contracts/CursorPagedResponse.cs`** (namespace `Keyloop.Scheduler.Api.Contracts`):
+1. **`src/backend/Keyloop.Scheduler.Api/Contracts/CursorPagedResponse.cs`** (namespace `Keyloop.Scheduler.Api.Contracts`):
    ```csharp
    namespace Keyloop.Scheduler.Api.Contracts;
 
@@ -353,7 +353,7 @@ flowchart LR
        string? NextCursor,
        bool HasMore);
    ```
-2. **`src/Keyloop.Scheduler.Api/Contracts/DealershipResponse.cs`** (namespace `Keyloop.Scheduler.Api.Contracts`):
+2. **`src/backend/Keyloop.Scheduler.Api/Contracts/DealershipResponse.cs`** (namespace `Keyloop.Scheduler.Api.Contracts`):
    - Exposes strictly the **9 public fields** (OWASP API3 compliant, omitting `CreatedBy`/`UpdatedBy`) and formats local hours and UTC timestamps explicitly:
      ```csharp
      using System.Globalization;
@@ -389,7 +389,7 @@ flowchart LR
      1. *`TimeOnly` Pitfall:* Default `System.Text.Json` outputs `"08:00:00"` (`"HH:mm:ss"`). Explicit `ToString("HH:mm", CultureInfo.InvariantCulture)` guarantees `"08:00"`.
      2. *`DateTimeOffset` Pitfall:* Default `System.Text.Json` outputs `"+00:00"` instead of `"Z"` with variable fractional-second precision. Explicit `UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)` guarantees `"2026-12-01T00:00:00Z"`.
      3. *Default `JsonIgnoreCondition.Never`:* Preserves `"nextCursor": null` in JSON when `hasMore == false`.
-3. **`src/Keyloop.Scheduler.Api/Controllers/LookupsController.cs`** (namespace `Keyloop.Scheduler.Api.Controllers`):
+3. **`src/backend/Keyloop.Scheduler.Api/Controllers/LookupsController.cs`** (namespace `Keyloop.Scheduler.Api.Controllers`):
    - Thin controller annotated with `[AllowAnonymous]` and strictly `StatusCodes.Status200OK` metadata:
      ```csharp
      using Keyloop.Scheduler.Api.Contracts;
@@ -436,17 +436,17 @@ flowchart LR
      }
      ```
 
-### 3.5. Config / DI, OpenAPI / Swagger UI & `.http` Test Harness (`src/Keyloop.Scheduler.Api`)
+### 3.5. Config / DI, OpenAPI / Swagger UI & `.http` Test Harness (`src/backend/Keyloop.Scheduler.Api`)
 
-1. **`src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.csproj`**:
+1. **`src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.csproj`**:
    - Retain `Microsoft.AspNetCore.OpenApi` and add `Swashbuckle.AspNetCore.SwaggerUI` (`.NET 10`-compatible static UI reader) to serve `/swagger` directly from `/openapi/v1.json`.
-2. **`src/Keyloop.Scheduler.Api/Extensions/ApplicationServiceCollectionExtensions.cs`** (namespace `Keyloop.Scheduler.Api.Extensions`):
+2. **`src/backend/Keyloop.Scheduler.Api/Extensions/ApplicationServiceCollectionExtensions.cs`** (namespace `Keyloop.Scheduler.Api.Extensions`):
    - Register `services.AddScoped<IQueryHandler<ListDealershipsQuery, CursorPagedResult<DealershipDto>>, ListDealershipsQueryHandler>();` at the Composition Root so `Keyloop.Scheduler.Application.csproj` stays at **0 NuGet dependencies**.
-3. **`src/Keyloop.Scheduler.Api/Program.cs`**:
+3. **`src/backend/Keyloop.Scheduler.Api/Program.cs`**:
    - Call `builder.Services.AddApplicationServices();` and `builder.Services.AddInfrastructure();`.
    - In `if (app.Environment.IsDevelopment())`, keep `app.MapOpenApi();` and add `app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Keyloop Scheduler v1"));`.
    - Append `public partial class Program;` at the bottom for `WebApplicationFactory<Program>`.
-4. **`src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http`**:
+4. **`src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http`**:
    - Populate ready-to-run HTTP harness calls for `GET /v1/dealerships`, `GET /v1/dealerships?limit=1`, `GET /v1/dealerships?limit=1&cursor=EREREREREREREREREREREQ`, and `GET /v1/dealerships?isActive=true`.
 
 ---
@@ -572,6 +572,6 @@ Strictly excluded from this implementation unit:
 - [ ] `IReadRepository<TEntity, TId>`, `IDealershipRepository`, `IQueryHandler<TQuery, TResponse>`, `CursorPagedResult<T>`, `DealershipCursor` (16-byte big-endian Base64Url), `ListDealershipsQuery`, `DealershipDto` (excluding `CreatedBy`/`UpdatedBy`), and `ListDealershipsQueryHandler` (`limit + 1` lookahead) are implemented in `Application` without leaking `IQueryable<T>` or referencing `IUnitOfWork`.
 - [ ] `MockSeedData`, `InMemorySchedulerStore` (`Lock`), `InMemoryRepositoryBase`, `InMemoryDealershipRepository` (`isActive` filter + `afterId` seek + `RfcUuidComparer` sort), and `DependencyInjection.AddInfrastructure()` seed the 2 deterministic dealerships (`...1111` and `...1112`) with full address and internal audit fields.
 - [ ] `LookupsController` (`[AllowAnonymous]`) exposes `GET /v1/dealerships` accepting `limit`, `cursor`, `isActive` with `[ProducesResponseType(typeof(CursorPagedResponse<DealershipResponse>), StatusCodes.Status200OK)]`, returning `200 OK` + `{ items, nextCursor, hasMore }` with exact 9 `camelCase` fields (`"HH:mm"` times, `"yyyy-MM-ddTHH:mm:ssZ"` timestamps, zero `createdBy`/`updatedBy` leakage).
-- [ ] OpenAPI `/openapi/v1.json`, `/swagger` UI (`Development`), and `src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http` work end-to-end for `GET /v1/dealerships`.
+- [ ] OpenAPI `/openapi/v1.json`, `/swagger` UI (`Development`), and `src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http` work end-to-end for `GET /v1/dealerships`.
 - [ ] All Unit, Integration, and `WebApplicationFactory<Program>` Contract Tests pass via `dotnet test Keyloop.Scheduler.sln` with **0 errors, 0 warnings**.
 - [ ] Zero code, routes, DTOs, validators, error handlers, or tests exist outside the `GET /v1/dealerships` (`200 OK`) scope.

@@ -18,7 +18,7 @@ One file per feature, named `NNN-short-name.md`. Copy `_template.md`.
 | 009 | Lookup service types and a customer's vehicles (`200 OK`) | done | Should |
 | 010 | Consistent error responses (`ProblemDetails` everywhere) | done | Should |
 | 011 | Keep specialists free (General-only technician + fewest-skills tie-break) | done | Could |
-| 012 | Demo UI: thin client to show the backend to reviewers (plan only) | planned | Could |
+| 012 | Demo UI: thin React client to show the backend to reviewers | done | Could |
 
 Status values: `planned` → `in progress` → `done` (tests green) → `cut`.
 

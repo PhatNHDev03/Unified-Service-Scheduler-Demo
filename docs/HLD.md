@@ -1,7 +1,7 @@
 # High-Level Design — Unified Service Scheduler
 
 **Scenario:** A — The Unified Service Scheduler (Domain: Ownership)
-**Layer implemented:** Backend (ASP.NET Core + PostgreSQL). The client layer is stubbed: Swagger UI, a request file (`src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http`) and cURL (README). A thin demo UI is planned (spec 012), not built.
+**Layer implemented:** Backend (ASP.NET Core + PostgreSQL). The client layer is a test harness, not a product: Swagger UI, a request file (`src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http`) and cURL (README). A thin React demo UI (spec 012) is served by the API.
 **Status:** v1.0 — System Design Document. The backend is implemented; Section 12 tracks what is built and what is not.
 
 ---
@@ -57,8 +57,8 @@ The brief is intentionally open-ended; these are the explicit design assumptions
 
 ```mermaid
 flowchart LR
-    subgraph Client["Client layer (stubbed)"]
-        UI["Swagger UI / .http file / cURL"]
+    subgraph Client["Client layer (test harness)"]
+        UI["React demo UI / Swagger UI / .http file / cURL"]
     end
 
     subgraph API["Scheduler API - ASP.NET Core, stateless"]
@@ -406,7 +406,7 @@ Contract is published as OpenAPI (`/swagger/v1/swagger.json`, shown by Swagger U
 
 **Errors (spec 010):** every error **produced inside the ASP.NET Core pipeline, for a client that accepts JSON,** is `application/problem+json` with a stable `code` and a `traceId`: business errors keep their own codes (`no_resources_available`, `idempotency_key_reused`, ...); model-binding failures are `400 validation_failed` with an `errors` object (keys are only the camelCase names of the endpoint's own properties/parameters, or `body` for the body as a whole; one plain sentence per key; nothing the client sent is echoed); unknown route, wrong method and wrong media type are `404 not_found`, `405 method_not_allowed`, `415 unsupported_media_type`; the client's own faults inside the pipeline keep their status (`413 payload_too_large` above 64 KB, `408 request_timeout`, `400 bad_request`) and are logged at Information; an unexpected exception is `500 internal_error` with no exception text (logged at Error with the same trace id); a database that cannot be used right now (server down or starting, connection failure including a host name that does not resolve, `53300`, connection pool or command timeout) is `503 service_unavailable` with `Retry-After` (logged at Error; which errors count is decided in Infrastructure, behind `IStoreOutageDetector`). `startUtc` is ISO 8601 with `Z` or `±hh:mm` only. **Outside this contract:** Kestrel-level rejections before the pipeline (non-ASCII header values, `414`, `431`, malformed HTTP: empty body), errors after the response has started, `/health/ready` `503` (plain text), and a response with no body of its own (unknown route `404`, wrong method `405`) for a client whose `Accept` excludes JSON.
 
-**Swagger & manual testability:** Development startup runs an idempotent seeder with deterministic, documented UUIDs (dealerships, skills, technicians, bays, service types, customers, vehicles) alongside the minimal read-only lookup endpoints above and a pre-populated request file (`src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http`), so evaluators can run end-to-end flows directly in Swagger UI without querying the database.
+**Swagger & manual testability:** Development startup runs an idempotent seeder with deterministic, documented UUIDs (dealerships, skills, technicians, bays, service types, customers, vehicles) alongside the minimal read-only lookup endpoints above and a pre-populated request file (`src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http`), so evaluators can run end-to-end flows directly in Swagger UI without querying the database.
 
 Example `POST /v1/appointments` request:
 
@@ -534,7 +534,8 @@ Conflicts are **expected business outcomes**, so they are logged at `Information
 | Running it | The default launch profiles (`http`, `https`) and `scripts/build-test-run.ps1` use PostgreSQL from `docker compose` (port bound to `127.0.0.1`); `http-inmemory` / `-InMemory` run without Docker. Concurrent first starts are serialised with an advisory lock. The script stops before building if port 5251 is already in use |
 | Packaging (`Dockerfile`, compose profile `app`) | Done, checked by the agent in a manual run on Docker Desktop: image builds, runs as non-root, reports ready, seeds the demo data and books. No automated test; CI does not build the image |
 | CI (`.github/workflows/ci.yml`) | Written and rehearsed locally in `mcr.microsoft.com/dotnet/sdk:10.0` (Ubuntu 24.04) on a copy of the sources with LF line endings: build with 0 warnings, then the tests without Docker and the `Category=Docker` tests, all green. First run on GitHub: [passed](https://github.com/PhatNHDev03/Unified-Service-Scheduler-Demo/actions/runs/51094795974) (2026-12-22, commit `77509c1`) |
-| Documentation & walkthrough | Done: `README.md` (build, run, test, cURL walkthrough), `docs/ai-notes.md`, ADRs in `docs/adr/`, request file `src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http` (the agent ran every request against the Docker stack). The demo UI (spec 012) is not built |
+| Documentation & walkthrough | Done: `README.md` (build, run, test, cURL walkthrough), `docs/ai-notes.md`, ADRs in `docs/adr/`, request file `src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http` (the agent ran every request against the Docker stack). The demo UI has its own row |
+| Demo UI (spec 012) | Built: React + Vite in `src/frontend`, served from the API's `wwwroot` when `Demo:Ui` is on; the Docker image builds it in a Node stage. API tests cover serving it and that unknown routes stay `404` problem+json; Vitest covers the helpers and the API client. Screens were driven by the agent in a browser against the Docker stack (no automated browser test) |
 
 **Conventions in the code that this document follows:** error `code` values in `ProblemDetails` are lower snake case (`no_resources_available`, `vehicle_already_booked`, `appointment_already_started`, `idempotency_key_reused`, ...), not upper case. Both stores are tested: the in-memory store by the tests that need no Docker (`Category!=Docker`) and PostgreSQL 17 by the `Category=Docker` tests and by a manual run of the API on `docker compose` (§6.3). Statements about PostgreSQL behaviour in this document were checked on a real server unless §6.3 or this table says they were not (OTLP export, a production-size data set: the largest measured was 20,000 appointments).
 
