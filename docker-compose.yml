@@ -3,7 +3,8 @@
 # Everything in Docker, one command (PostgreSQL + API + demo UI on http://127.0.0.1:8080, demo data included; no Node needed):
 #   docker compose --profile app up -d --build --wait      # --wait returns once /health/ready answers 200
 #   docker compose --profile app down                      # stop, keep the data   (add -v to delete it)
-# Another API port: KEYLOOP_API_PORT=8081. Traces and metrics on the console: KEYLOOP_TELEMETRY_EXPORTER=console.
+# Traces and metrics: Grafana on http://127.0.0.1:3000 (dashboard "Keyloop Scheduler"; another port: KEYLOOP_GRAFANA_PORT).
+# Another API port: KEYLOOP_API_PORT=8081. Traces and metrics as text on stdout instead: KEYLOOP_TELEMETRY_EXPORTER=console.
 #
 # PostgreSQL only (the API then runs on your machine with "dotnet run"):
 #   docker compose up -d --wait        # --wait returns once the healthcheck below passes (without it, "up -d" returns at once)
@@ -57,8 +58,11 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       # GSS off: the runtime image has no Kerberos library, so Npgsql would print a load error at the first connection.
       ConnectionStrings__Scheduler: "Host=postgres;Port=5432;Database=keyloop_scheduler;Username=keyloop;Password=keyloop_dev_only;GSS Encryption Mode=Disable"
-      # "none" keeps stdout to the JSON log lines (the Development default would also print spans and metrics there).
-      Telemetry__Exporter: ${KEYLOOP_TELEMETRY_EXPORTER:-none}
+      # "otlp" sends traces and metrics to the grafana service and keeps stdout to the JSON log lines.
+      Telemetry__Exporter: ${KEYLOOP_TELEMETRY_EXPORTER:-otlp}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://grafana:4317
+      # Milliseconds. The default is 60 s, too long to wait for a number to show up while trying the API.
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
     ports:
       # Loopback only: the API has no authentication (HLD A8).
       - "127.0.0.1:${KEYLOOP_API_PORT:-8080}:8080"
@@ -69,6 +73,18 @@ services:
       timeout: 5s
       retries: 10
       start_period: 5s
+
+  # Collector, Prometheus, Tempo and Grafana in one container (spec 006). Made for development and demos, not production.
+  # It keeps nothing after "down", and the API does not depend on it. The download is about 1 GB.
+  grafana:
+    profiles: ["app"]
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      # Loopback only: the image lets anyone who reaches the page in without signing in. The OTLP ports stay inside the Compose network.
+      - "127.0.0.1:${KEYLOOP_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./observability/grafana/keyloop-provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/keyloop.yaml:ro
+      - ./observability/grafana/keyloop-dashboard.json:/otel-lgtm/grafana/conf/provisioning/dashboards/keyloop/keyloop-dashboard.json:ro
 
 volumes:
   keyloop-scheduler-data:

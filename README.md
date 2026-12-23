@@ -43,14 +43,14 @@ Run all commands from the repository root.
 docker compose --profile app up -d --build --wait
 ```
 
-Demo UI on `http://127.0.0.1:8080`, Swagger UI on `http://127.0.0.1:8080/swagger`. The command returns once `/health/ready` answers 200; the first build downloads the .NET and Node images and takes a few minutes. The UI is built inside Docker, so Node is not needed on your machine. The API runs in the `Development` environment on purpose: that is what creates the demo data and turns Swagger on. It is a local demo stack (public password, no authentication, bound to the loopback address), not a deployment.
+Demo UI on `http://127.0.0.1:8080`, Swagger UI on `http://127.0.0.1:8080/swagger`, a Grafana dashboard on `http://127.0.0.1:3000/d/keyloop-scheduler`. The command returns once `/health/ready` answers 200; the first run downloads the .NET, Node and Grafana images (Grafana alone is about 1 GB) and takes a few minutes. The UI is built inside Docker, so Node is not needed on your machine. The API runs in the `Development` environment on purpose: that is what creates the demo data and turns Swagger on. It is a local demo stack (public password, no authentication, bound to the loopback address), not a deployment.
 
 ```bash
 docker compose --profile app down       # stop, keep the data
 docker compose --profile app down -v    # stop and delete the data
 ```
 
-Port 8080 taken? Set `KEYLOOP_API_PORT` (bash: `KEYLOOP_API_PORT=8081 docker compose --profile app up -d --build --wait`; PowerShell: `$env:KEYLOOP_API_PORT = '8081'` first). Port 5432 taken? The stack also publishes PostgreSQL on the host: set `KEYLOOP_PG_PORT` to a free port in the same way.
+Port 8080 taken? Set `KEYLOOP_API_PORT` (bash: `KEYLOOP_API_PORT=8081 docker compose --profile app up -d --build --wait`; PowerShell: `$env:KEYLOOP_API_PORT = '8081'` first). Port 5432 taken? The stack also publishes PostgreSQL on the host: set `KEYLOOP_PG_PORT` to a free port in the same way, and `KEYLOOP_GRAFANA_PORT` if 3000 is taken.
 
 ### Option 2: PostgreSQL in Docker, API with the SDK
 
@@ -200,14 +200,16 @@ $theirs | curl.exe -sS -w "\n" -i -X POST "$API/v1/appointments" -H "Content-Typ
 - **Metrics:** `booking_attempts_total{result}`, `booking_conflicts_total{constraint}` (lost races), `booking_retries_total`, `booking_duration_seconds`, `availability_duration_seconds`, plus ASP.NET Core and runtime metrics.
 - **Traces:** request spans, one `booking.attempt` span per transaction attempt, and Npgsql database spans.
 - **Health:** `/health/live` (process), `/health/ready` (runs `SELECT 1` with a 3 s limit).
-- **Exporter:** `Telemetry:Exporter` = `console`, `otlp` (standard `OTEL_EXPORTER_OTLP_*` variables) or `none`; default `console` in `Development`, otherwise `none`. The Docker stack sets `none`. To see spans and metrics there:
+- **Exporter:** `Telemetry:Exporter` = `console`, `otlp` (standard `OTEL_EXPORTER_OTLP_*` variables) or `none`; default `console` in `Development`, otherwise `none`. The Docker stack sets `otlp` and sends to Grafana. To read spans and metrics as text instead:
 
 ```bash
 KEYLOOP_TELEMETRY_EXPORTER=console docker compose --profile app up -d --wait
 docker compose --profile app logs api
 ```
 
-OTLP export has not been run against a real collector. Suggested alerts are in HLD §9.
+- **Dashboard (Docker stack):** `grafana/otel-lgtm` runs the OpenTelemetry Collector, Prometheus, Tempo and Grafana in one container; it is meant for development and demos. The **Keyloop Scheduler** dashboard ([observability/grafana](observability/grafana)) shows booking results, conflict and 5xx share, readiness failures, p95 latency, lost races, retries and recent request traces; open a trace ID to see the database calls. Its limits (p95 booking 1 s, availability 0.5 s, 5xx 1%, conflicts 30%) are starting suggestions that no load test backs, and no alert rule exists. Nothing is kept after `docker compose down`, and logs are not sent there.
+
+Suggested alerts are in HLD §9.
 
 ## Project layout
 
@@ -219,6 +221,7 @@ src/backend/Keyloop.Scheduler.Api/              controllers, contracts, errors, 
 src/frontend/                                   React demo UI (Vite), built into the API's wwwroot
 tests/Keyloop.Scheduler.Domain.Tests/   unit tests
 tests/Keyloop.Scheduler.Api.Tests/      use-case, API and PostgreSQL tests
+observability/                          the Grafana dashboard used by the Docker stack
 docs/  spec/  scripts/                  design, one spec per feature, the Windows script
 ```
 
@@ -233,7 +236,7 @@ docs/  spec/  scripts/                  design, one spec per feature, the Window
 - A database that hangs (rather than refuses) can take about 60 s before a request gets `503`.
 - The first start on an empty database logs one EF Core error line while it looks for the migration history table.
 - Schema migrations run at application startup; a production setup would run them as a separate step.
-- **Not verified:** CI on GitHub, OTLP export to a collector, load testing, data sets above 20,000 appointments. Performance figures in the HLD are one-off measurements that the AI agent ran on one machine; no test repeats them.
+- **Not verified:** OTLP export to a production backend, load testing, data sets above 20,000 appointments. Performance figures in the HLD are one-off measurements that the AI agent ran on one machine; no test repeats them.
 
 ## AI Collaboration Narrative
 
