@@ -5,13 +5,13 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Domain", "src\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj", "{9BB8C105-D887-496A-A188-2CC6F58808F2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Domain", "src\backend\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj", "{9BB8C105-D887-496A-A188-2CC6F58808F2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Application", "src\Keyloop.Scheduler.Application\Keyloop.Scheduler.Application.csproj", "{AE10FA46-6C84-4D74-B176-87D4E24B80AE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Application", "src\backend\Keyloop.Scheduler.Application\Keyloop.Scheduler.Application.csproj", "{AE10FA46-6C84-4D74-B176-87D4E24B80AE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Infrastructure", "src\Keyloop.Scheduler.Infrastructure\Keyloop.Scheduler.Infrastructure.csproj", "{408E0EEE-13E1-4EBA-8D91-6E0898EEF1BB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Infrastructure", "src\backend\Keyloop.Scheduler.Infrastructure\Keyloop.Scheduler.Infrastructure.csproj", "{408E0EEE-13E1-4EBA-8D91-6E0898EEF1BB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Api", "src\Keyloop.Scheduler.Api\Keyloop.Scheduler.Api.csproj", "{D57C9801-0D5A-4DA8-B5D9-2B2BE5391C78}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keyloop.Scheduler.Api", "src\backend\Keyloop.Scheduler.Api\Keyloop.Scheduler.Api.csproj", "{D57C9801-0D5A-4DA8-B5D9-2B2BE5391C78}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject

@@ -26,7 +26,7 @@ public sealed class LaunchProfileTests
     private static Dictionary<string, string?> ConnectionStringsByProfile()
     {
         using var settings = JsonDocument.Parse(
-            RepositoryFile("src", "Keyloop.Scheduler.Api", "Properties", "launchSettings.json"));
+            RepositoryFile("src", "backend", "Keyloop.Scheduler.Api", "Properties", "launchSettings.json"));
         return settings.RootElement.GetProperty("profiles").EnumerateObject().ToDictionary(
             profile => profile.Name,
             profile => profile.Value.GetProperty("environmentVariables").TryGetProperty("ConnectionStrings__Scheduler", out var value)

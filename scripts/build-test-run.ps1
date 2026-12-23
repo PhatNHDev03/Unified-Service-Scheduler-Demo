@@ -93,7 +93,7 @@ try {
 
     Write-Host '==> Run' -ForegroundColor Cyan
     $url = "http://localhost:$Port"
-    $project = Join-Path $root 'src\Keyloop.Scheduler.Api'
+    $project = Join-Path $root 'src\backend\Keyloop.Scheduler.Api'
     $dll = Join-Path $project 'bin\Debug\net10.0\Keyloop.Scheduler.Api.dll'
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     if (-not $InMemory) {

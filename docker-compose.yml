@@ -7,13 +7,13 @@
 #
 # PostgreSQL only (the API then runs on your machine with "dotnet run"):
 #   docker compose up -d --wait        # --wait returns once the healthcheck below passes (without it, "up -d" returns at once)
-#   dotnet run --project src/Keyloop.Scheduler.Api        # the default profile "http" connects to this server
-# (No Docker? "dotnet run --project src/Keyloop.Scheduler.Api --launch-profile http-inmemory" keeps everything in memory.)
+#   dotnet run --project src/backend/Keyloop.Scheduler.Api        # the default profile "http" connects to this server
+# (No Docker? "dotnet run --project src/backend/Keyloop.Scheduler.Api --launch-profile http-inmemory" keeps everything in memory.)
 #
 # Port 5432 already taken on this machine (a local PostgreSQL, another container)? Pick another host port:
 #   KEYLOOP_PG_PORT=5433 docker compose up -d --wait
 # and give the API the same port on the command line (the launch profile overrides an environment variable):
-#   dotnet run --project src/Keyloop.Scheduler.Api -- --ConnectionStrings:Scheduler="Host=127.0.0.1;Port=5433;..."
+#   dotnet run --project src/backend/Keyloop.Scheduler.Api -- --ConnectionStrings:Scheduler="Host=127.0.0.1;Port=5433;..."
 # (scripts/build-test-run.ps1 reads KEYLOOP_PG_PORT by itself.) Give the tests an external server with
 # KEYLOOP_TEST_POSTGRES="Host=127.0.0.1;Port=5433;Database=postgres;Username=keyloop;Password=keyloop_dev_only".
 #
