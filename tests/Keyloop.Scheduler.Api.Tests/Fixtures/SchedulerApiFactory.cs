@@ -41,7 +41,7 @@ public sealed class SchedulerApiFactory : WebApplicationFactory<Program>
     /// <summary>When set, replaces the system clock so "now" is deterministic.</summary>
     public IClock? Clock { get; init; }
 
-    /// <summary>When set, the host runs in this environment (for example <c>Development</c>) instead of <c>Production</c>.</summary>
+    /// <summary>When set, the host runs in this environment; otherwise in <c>Development</c>, the WebApplicationFactory default.</summary>
     public string? Environment { get; init; }
 
     /// <summary>Extra services for one test, such as a failing readiness check.</summary>
@@ -49,6 +49,12 @@ public sealed class SchedulerApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Extra logging providers for one test, such as a capturing one.</summary>
     public Action<ILoggingBuilder>? ConfigureLogging { get; init; }
+
+    /// <summary>Folder served as the web root. By default an empty one, so no test depends on a local UI build.</summary>
+    public string? WebRoot { get; init; }
+
+    /// <summary>Value of <c>Demo:Ui</c>; when null the environment's default applies.</summary>
+    public bool? DemoUi { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -58,6 +64,13 @@ public sealed class SchedulerApiFactory : WebApplicationFactory<Program>
         if (Environment is not null)
         {
             builder.UseEnvironment(Environment);
+        }
+
+        builder.UseWebRoot(WebRoot ?? Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "empty-web-root")).FullName);
+
+        if (DemoUi is { } demoUi)
+        {
+            builder.UseSetting("Demo:Ui", demoUi ? "true" : "false");
         }
 
         // Tests export nothing by default: the console exporter would only print noise.

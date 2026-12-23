@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 # Claude Code local settings
 .claude/settings.local.json
 _internal/
+
+# Frontend build output served by the API (spec 012): "npm run build" in src/frontend recreates it.
+src/backend/Keyloop.Scheduler.Api/wwwroot/
