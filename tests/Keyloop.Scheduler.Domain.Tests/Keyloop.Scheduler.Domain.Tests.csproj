@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj" />
+    <ProjectReference Include="..\..\src\backend\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj" />
   </ItemGroup>
 
 </Project>

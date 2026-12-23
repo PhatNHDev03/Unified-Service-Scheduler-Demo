@@ -3,3 +3,6 @@
 !src
 src/**/bin
 src/**/obj
+src/**/node_modules
+# A UI built on the host must not slip into the image: the Docker build makes its own.
+src/backend/Keyloop.Scheduler.Api/wwwroot

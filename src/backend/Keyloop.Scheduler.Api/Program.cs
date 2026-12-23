@@ -49,6 +49,8 @@ app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/health"),
     branch => branch.UseHttpsRedirection());
 
+app.UseDemoUi();
+
 app.UseAuthorization();
 
 app.MapControllers();

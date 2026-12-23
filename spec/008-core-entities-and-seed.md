@@ -43,7 +43,7 @@ Deterministic UUIDs (readable, repeat-digit pattern like the dealership seed). T
 
 **Seed integrity rule (tested):** every service type has at least one technician and one bay at *each* seeded dealership able to serve it; every foreign key (dealership, skill, customer) points to a seeded row; all ids unique.
 
-**Fixed ids (the same ones `009`, `src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http` and the tests rely on):**
+**Fixed ids (the same ones `009`, `src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http` and the tests rely on):**
 
 | Kind | Ids |
 |---|---|

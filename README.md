@@ -1,6 +1,6 @@
 # Unified-Service-Scheduler-Demo
 
-Backend for the Keyloop technical assessment, **Scenario A: the Unified Service Scheduler**. A customer asks for a service on a vehicle, at a dealership, at a given time. The API confirms it only if a **service bay** and a **qualified technician** are both free for the **whole duration**, stores a confirmed appointment, and never double-books under parallel requests. Stack: C# / .NET 10, ASP.NET Core, EF Core + Npgsql, PostgreSQL 17, xUnit + Testcontainers. There is no production UI: Swagger UI, a [request file](src/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http) and the cURL walkthrough below are the client.
+Backend for the Keyloop technical assessment, **Scenario A: the Unified Service Scheduler**. A customer asks for a service on a vehicle, at a dealership, at a given time. The API confirms it only if a **service bay** and a **qualified technician** are both free for the **whole duration**, stores a confirmed appointment, and never double-books under parallel requests. Stack: C# / .NET 10, ASP.NET Core, EF Core + Npgsql, PostgreSQL 17, xUnit + Testcontainers. There is no production UI: a small [demo UI](#demo-ui) (React), Swagger UI, a [request file](src/backend/Keyloop.Scheduler.Api/Keyloop.Scheduler.Api.http) and the cURL walkthrough below are the clients.
 
 ## Architecture in brief
 
@@ -43,7 +43,7 @@ Run all commands from the repository root.
 docker compose --profile app up -d --build --wait
 ```
 
-API on `http://127.0.0.1:8080`, Swagger UI on `http://127.0.0.1:8080/swagger`. The command returns once `/health/ready` answers 200; the first build downloads the .NET images and takes a few minutes. The API runs in the `Development` environment on purpose: that is what creates the demo data and turns Swagger on. It is a local demo stack (public password, no authentication, bound to the loopback address), not a deployment.
+Demo UI on `http://127.0.0.1:8080`, Swagger UI on `http://127.0.0.1:8080/swagger`. The command returns once `/health/ready` answers 200; the first build downloads the .NET and Node images and takes a few minutes. The UI is built inside Docker, so Node is not needed on your machine. The API runs in the `Development` environment on purpose: that is what creates the demo data and turns Swagger on. It is a local demo stack (public password, no authentication, bound to the loopback address), not a deployment.
 
 ```bash
 docker compose --profile app down       # stop, keep the data
@@ -56,7 +56,7 @@ Port 8080 taken? Set `KEYLOOP_API_PORT` (bash: `KEYLOOP_API_PORT=8081 docker com
 
 ```bash
 docker compose up -d --wait                      # PostgreSQL only
-dotnet run --project src/Keyloop.Scheduler.Api   # keeps running; Ctrl+C stops it
+dotnet run --project src/backend/Keyloop.Scheduler.Api   # keeps running; Ctrl+C stops it
 ```
 
 API on `http://localhost:5251`, Swagger UI on `http://localhost:5251/swagger`. The schema is migrated and the demo data is seeded at startup.
@@ -65,7 +65,7 @@ Port 5432 taken (bash):
 
 ```bash
 KEYLOOP_PG_PORT=5433 docker compose up -d --wait
-dotnet run --project src/Keyloop.Scheduler.Api -- --ConnectionStrings:Scheduler="Host=127.0.0.1;Port=5433;Database=keyloop_scheduler;Username=keyloop;Password=keyloop_dev_only"
+dotnet run --project src/backend/Keyloop.Scheduler.Api -- --ConnectionStrings:Scheduler="Host=127.0.0.1;Port=5433;Database=keyloop_scheduler;Username=keyloop;Password=keyloop_dev_only"
 ```
 
 The same in PowerShell:
@@ -73,7 +73,7 @@ The same in PowerShell:
 ```powershell
 $env:KEYLOOP_PG_PORT = '5433'
 docker compose up -d --wait
-dotnet run --project src/Keyloop.Scheduler.Api -- --ConnectionStrings:Scheduler="Host=127.0.0.1;Port=5433;Database=keyloop_scheduler;Username=keyloop;Password=keyloop_dev_only"
+dotnet run --project src/backend/Keyloop.Scheduler.Api -- --ConnectionStrings:Scheduler="Host=127.0.0.1;Port=5433;Database=keyloop_scheduler;Username=keyloop;Password=keyloop_dev_only"
 ```
 
 Stop PostgreSQL with `docker compose down` (`-v` also deletes the data).
@@ -81,10 +81,23 @@ Stop PostgreSQL with `docker compose down` (`-v` also deletes the data).
 ### Option 3: no Docker (in memory)
 
 ```bash
-dotnet run --project src/Keyloop.Scheduler.Api --launch-profile http-inmemory
+dotnet run --project src/backend/Keyloop.Scheduler.Api --launch-profile http-inmemory
 ```
 
 Same API and demo data on port 5251. Nothing survives a restart, and the database guarantees (exclusion constraints) are only imitated: use it to try the API, not to judge concurrency.
+
+## Demo UI
+
+A thin React client ([spec 012](spec/012-demo-ui.md)) with three tabs: **Book a service** (dealership, service, vehicle, free times in dealership-local time, confirm), **My bookings** (kept in the browser; refresh and cancel) and **Demo lab**, where one click shows double-booking being refused, many requests racing for one slot, a retry with the same `Idempotency-Key`, cancel freeing the slot and the error format. Every request is listed in a log with "Copy as cURL". It has no business rules of its own.
+
+With Docker (option 1) it is already there. With options 2 and 3, build it once (Node 24) and the API serves it at `http://localhost:5251/`:
+
+```bash
+npm --prefix src/frontend ci
+npm --prefix src/frontend run build     # writes src/backend/Keyloop.Scheduler.Api/wwwroot (not committed)
+```
+
+While changing the UI, keep the API running on port 5251 and use `npm --prefix src/frontend run dev`. Tests: `npm --prefix src/frontend test`. The UI is served only in Development unless `Demo:Ui` is `true`.
 
 ## Build and test
 
@@ -95,7 +108,7 @@ dotnet test Keyloop.Scheduler.sln --filter "Category=Docker"    # real PostgreSQ
 dotnet test Keyloop.Scheduler.sln                               # both
 ```
 
-At the time of writing: 99 domain and 622 API/use-case tests without Docker, and 99 against PostgreSQL. What they cover includes overlap rules, skill matching, time zones and daylight saving, parallel booking of one slot, idempotent replay, cancellation and the database constraints themselves.
+At the time of writing: 99 domain and 629 API/use-case tests without Docker, 99 against PostgreSQL, and 27 UI tests (Vitest). What they cover includes overlap rules, skill matching, time zones and daylight saving, parallel booking of one slot, idempotent replay, cancellation and the database constraints themselves.
 
 To reuse a PostgreSQL that is already running (faster than a new container; the user must be a superuser, each test creates its own database):
 
@@ -114,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-test-run.ps1 -NoWait -I
 
 Without `-NoWait` the script leaves the API running until you press Enter. It stops early if port 5251 is already in use, so it never reports another API as its own.
 
-**CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) restores, builds with warnings as errors and runs both test groups on every push and pull request. It first ran on GitHub on 2026-12-22 and [passed](https://github.com/PhatNHDev03/Unified-Service-Scheduler-Demo/actions/runs/51094795974).
+**CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) restores, builds with warnings as errors and runs both test groups on every push and pull request; a second job tests and builds the UI. It first ran on GitHub on 2026-12-22 and [passed](https://github.com/PhatNHDev03/Unified-Service-Scheduler-Demo/actions/runs/51094795974).
 
 ## Walkthrough (cURL)
 
@@ -199,10 +212,11 @@ OTLP export has not been run against a real collector. Suggested alerts are in H
 ## Project layout
 
 ```
-src/Keyloop.Scheduler.Domain/           entities and pure rules (no packages)
-src/Keyloop.Scheduler.Application/      use cases and interfaces (no packages)
-src/Keyloop.Scheduler.Infrastructure/   PostgreSQL (SQL migrations, repositories), in-memory store, seed data
-src/Keyloop.Scheduler.Api/              controllers, contracts, errors, telemetry, health
+src/backend/Keyloop.Scheduler.Domain/           entities and pure rules (no packages)
+src/backend/Keyloop.Scheduler.Application/      use cases and interfaces (no packages)
+src/backend/Keyloop.Scheduler.Infrastructure/   PostgreSQL (SQL migrations, repositories), in-memory store, seed data
+src/backend/Keyloop.Scheduler.Api/              controllers, contracts, errors, telemetry, health
+src/frontend/                                   React demo UI (Vite), built into the API's wwwroot
 tests/Keyloop.Scheduler.Domain.Tests/   unit tests
 tests/Keyloop.Scheduler.Api.Tests/      use-case, API and PostgreSQL tests
 docs/  spec/  scripts/                  design, one spec per feature, the Windows script

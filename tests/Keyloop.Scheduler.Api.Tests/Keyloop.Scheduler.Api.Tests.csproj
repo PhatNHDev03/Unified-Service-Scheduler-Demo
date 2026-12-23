@@ -22,10 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Api\Keyloop.Scheduler.Api.csproj" />
-    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Infrastructure\Keyloop.Scheduler.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Application\Keyloop.Scheduler.Application.csproj" />
-    <ProjectReference Include="..\..\src\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj" />
+    <ProjectReference Include="..\..\src\backend\Keyloop.Scheduler.Api\Keyloop.Scheduler.Api.csproj" />
+    <ProjectReference Include="..\..\src\backend\Keyloop.Scheduler.Infrastructure\Keyloop.Scheduler.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\Keyloop.Scheduler.Application\Keyloop.Scheduler.Application.csproj" />
+    <ProjectReference Include="..\..\src\backend\Keyloop.Scheduler.Domain\Keyloop.Scheduler.Domain.csproj" />
   </ItemGroup>
 
 </Project>

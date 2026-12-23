@@ -42,6 +42,6 @@ public static partial class DatabaseInitializationExtensions
         EventName = "StoreUnreachableAtStartup",
         Level = LogLevel.Critical,
         Message = "StoreUnreachableAtStartup: the database did not answer. Start it with 'docker compose up -d --wait', or " +
-            "run without one: dotnet run --project src/Keyloop.Scheduler.Api --launch-profile http-inmemory")]
+            "run without one: dotnet run --project src/backend/Keyloop.Scheduler.Api --launch-profile http-inmemory")]
     private static partial void LogStoreUnreachable(ILogger logger, Exception exception);
 }

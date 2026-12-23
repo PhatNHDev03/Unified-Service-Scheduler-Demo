@@ -229,7 +229,22 @@ Three read-only agents, nothing run. V3: of the 18 "delegated D1" rows → 16 fi
 | R-6 | Low | Some tests prove less than their names (LaunchProfile does not compare port/user/password; the concurrent seed test is not deterministic) | done (D9): the profile test compares host, port, database, user and password with `docker-compose.yml`; the seed test holds the start-up lock until all six wait. The test where the database does not exist yet was renamed and says its overlap is not forced |
 | R-7 | Nit | The unlock in `finally` can hide the original start-up error | done (D9): a failing unlock is swallowed; test red first (it reported `55000` instead of `57P01`) |
 
+## Independent audit of 012 (demo UI; agent with only the HLD and the spec; read-only, ran against the Docker stack)
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 012-1 | High | The "One error format" lab card checked only the status code: HTML error bodies still showed Pass | done (status, `application/problem+json` and `code` are checked; `isProblemResponse` in Vitest; reproduced in a browser before, Fail on HTML bodies after) |
+| 012-2 | Medium | While Confirm was in flight the step buttons stayed usable: an old `409` could appear on a new date, a Saigon booking could be shown in London time | done (steps are disabled while booking; reproduced before (4 usable), 0 after; browser check, no automated component test) |
+| 012-3 | Medium | Double-book and Race show the outcome but cannot detect one dropped constraint (one bay and one technician per speciality); no card used the vehicle constraint | noted (the Race card says so; each constraint is tested by name in `PostgresSchemaTests`; a same-car step was added to Double-book) |
+| 012-4 | Low | A ticked criterion said a booked slot "is no longer offered"; untrue while another bay and technician are free | done (spec 012 reworded) |
+| 012-5 | Low | Clearing the date left the previous day's times clickable | done (reproduced before (35 buttons), 0 after; browser check) |
+| 012-6 | Low | The race count was clamped on every keystroke: typing 15 gave 25 | done (`clampRaceCount` in Vitest; typed in a browser) |
+| 012-7 | Low | A failed vehicle load was silent | done (message and "Try again"; browser check with a forced `503`) |
+| 012-8 | Low | Double-book passed with 0 suggested times | done (the card now requires at least one) |
+| 012-9 | Low | The spec's goal listed a one-click time zone demonstration that does not exist | done (spec 012 reworded) |
+| 012-10 | Low | The Swagger link was shown even where Swagger is not mapped | done (shown only if `/swagger/v1/swagger.json` answers; checked in Development only) |
+
 ## Awaiting audit
+- The fixes of the 012 findings: not audited again.
 - 010 (error contract): D2 done; D3 fixed 010-1..12 and QA-M1/M2/L1..L7/L9 (see the tables above), awaiting another independent audit.
 - 001 and 003: audited independently; D5 fixed or documented every item, D6 finished 003-2 and 001-10 on real PostgreSQL. Awaiting another audit of D5's changes (Dealership rejects an unknown time zone, `OpeningWindow` returns `null`, `CreateNew` takes the time).
 - 011: audited independently; D5 handled 011-1..011-6. Not audited again.
@@ -247,13 +262,13 @@ Counted over the "Status" column of every table above (rows with a prefixed id, 
 
 | Status | Rows |
 |---|---|
-| done (fixed or documented, with a test or document as proof) | 130 |
+| done (fixed or documented, with a test or document as proof; some 012 rows: a browser check) | 139 |
 | delegated D1/D2/D3 (handed to an agent, awaiting confirmation) | 0 |
-| noted (accepted, written in the documents; includes P-12) | 7 |
+| noted (accepted, written in the documents; includes P-12 and 012-3) | 8 |
 | maintainer decision (001-2: keep load first; V-B3: working log not submitted) | 2 |
 | partial (the remainder is in the row): C-11, H-4, P-10, P-11, V-C4, V-D4 | 6 |
 | open: V-A1, V-B4, V-C2 | 3 |
-| **Total** | **148** |
+| **Total** | **158** |
 
 History of the counts. After D8, by script: 90 + 18 + 7 + 1 + 5 + 1 = 122 (P-8 still counted as a row). D7 closed 12 items and partly closed 4; D8 closed 11 H rows (including H-13 from "partial") and partly closed H-1, H-4. The work of D7 and D8 was not independently audited again at that time.
 
@@ -266,3 +281,5 @@ After the maintainer decided not to submit the working log (V-B3): 126 + 0 + 7 +
 After the clean branch and the approved rule edits: 129 + 0 + 7 + 2 + 7 + 3 = 148.
 
 After the first CI run on GitHub (H-1): 130 + 0 + 7 + 2 + 6 + 3 = 148.
+
+After the audit of spec 012 and its fixes: 139 + 0 + 8 + 2 + 6 + 3 = 158.
