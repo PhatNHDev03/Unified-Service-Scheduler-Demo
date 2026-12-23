@@ -4,9 +4,10 @@
 
 .DESCRIPTION
     1. starts PostgreSQL with Docker Compose and waits until it is healthy (skipped with -InMemory)
-    2. dotnet build (warnings are errors, matching the "0 warnings" rule)
-    3. dotnet test  (reuses the build output; with -InMemory the tests that need Docker are left out)
-    4. starts the API in Development, checks GET /v1/dealerships returns 200,
+    2. builds the demo UI with npm, if Node is installed (otherwise the API runs without it)
+    3. dotnet build (warnings are errors, matching the "0 warnings" rule)
+    4. dotnet test  (reuses the build output; with -InMemory the tests that need Docker are left out)
+    5. starts the API in Development, checks GET /v1/dealerships returns 200,
        waits for Enter, then stops the API process it started.
 
     The PostgreSQL container is left running afterwards, with its data. "docker compose down" stops it,
@@ -83,6 +84,13 @@ try {
         Invoke-Step 'PostgreSQL (docker compose)' { docker compose up -d --wait }
     }
 
+    if (Get-Command npm -ErrorAction SilentlyContinue) {
+        Invoke-Step 'Demo UI: install' { npm --prefix src/frontend ci --no-fund --no-audit }
+        Invoke-Step 'Demo UI: build' { npm --prefix src/frontend run build }
+    }
+    else {
+        Write-Warning 'Node.js is not installed: the API runs without the demo UI. "docker compose --profile app up -d --build --wait" needs no Node.'
+    }
     Invoke-Step 'Build' { dotnet build Keyloop.Scheduler.sln --nologo -warnaserror }
     if ($InMemory) {
         Invoke-Step 'Test (without the Docker tests)' { dotnet test Keyloop.Scheduler.sln --no-build --nologo --filter 'Category!=Docker' }

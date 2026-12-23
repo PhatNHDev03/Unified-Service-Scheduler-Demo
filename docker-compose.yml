@@ -1,6 +1,6 @@
 # Local PostgreSQL for Keyloop Scheduler (spec 002), and optionally the API next to it (profile "app").
 #
-# Everything in Docker, one command (PostgreSQL + API on http://127.0.0.1:8080, demo data included):
+# Everything in Docker, one command (PostgreSQL + API + demo UI on http://127.0.0.1:8080, demo data included; no Node needed):
 #   docker compose --profile app up -d --build --wait      # --wait returns once /health/ready answers 200
 #   docker compose --profile app down                      # stop, keep the data   (add -v to delete it)
 # Another API port: KEYLOOP_API_PORT=8081. Traces and metrics on the console: KEYLOOP_TELEMETRY_EXPORTER=console.

@@ -30,3 +30,21 @@ jobs:
       # Testcontainers starts PostgreSQL itself; the ubuntu runners come with Docker.
       - name: Test against a real PostgreSQL
         run: dotnet test Keyloop.Scheduler.sln --no-build --filter "Category=Docker"
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - run: npm ci
+      - run: npm test
+      - name: Type-check and build
+        run: npm run build
